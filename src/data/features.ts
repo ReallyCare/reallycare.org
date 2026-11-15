@@ -122,13 +122,6 @@ export const officeFeatures: Feature[] = [
       'Secure by design: names and contact details stay in Plait unless you choose to send them',
       'Let the AI build reports, forms and documents for you',
     ],
-    // Timing checked against his MCP audit trail: about 3.6h active over 3-4 Nov, covering two reports of similar complexity
-    story: {
-      headline: 'From connecting Claude to a finished weekly report in about two hours',
-      text: 'Day to Day Care connected Claude to Plait and, within a few hours, had it producing a two-page weekly summary that used to take them “a good while” by hand.',
-      quote: 'Each week Claude now produces a two-page summary from Plait. One page covers carers: hours against their usual, anyone working well above it, and absences with no reason noted. The other covers clients: whose charges have gone up or down against their usual, and which ones need a follow-up.',
-      who: 'David Armstrong, Managing Director, Day to Day Care · November 2026',
-    },
   },
 ];
 
