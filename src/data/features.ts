@@ -8,6 +8,7 @@ export interface Feature {
   summary: string; // one line, for cards
   points: string[];
   image?: { src: string; alt: string };
+  story?: { headline: string; text: string; quote: string; who: string; link?: { href: string; label: string } };
 }
 
 export const officeFeatures: Feature[] = [
@@ -110,6 +111,17 @@ export const officeFeatures: Feature[] = [
     title: 'Surveys',
     summary: 'Find out what your clients and care workers think of your service.',
     points: ['Run annual (or more frequent) surveys of clients and care workers', 'See the results in Plait'],
+  },
+  {
+    id: 'ai',
+    icon: '🤖',
+    title: 'AI access (MCP)',
+    summary: 'Ask your AI assistant about your Plait data. Personal details stay in Plait unless you choose otherwise.',
+    points: [
+      'Works with any AI assistant that supports MCP (for example Claude, ChatGPT and Gemini)',
+      'Secure by design: names and contact details stay in Plait unless you choose to send them',
+      'Let the AI build reports, forms and documents for you',
+    ],
   },
 ];
 

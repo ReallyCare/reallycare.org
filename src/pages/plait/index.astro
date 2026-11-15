@@ -50,6 +50,17 @@ const lastSingle = singles.length % 2 ? singles.at(-1)!.id : null;
               <span class="icon" aria-hidden="true">{f.icon}</span>
               <h3>{f.title}</h3>
               <ul>{f.points.map((p) => <li>{p}</li>)}</ul>
+              {f.story && (
+                <aside class="story">
+                  <h4>{f.story.headline}</h4>
+                  <p>{f.story.text}</p>
+                  <figure>
+                    <blockquote>“{f.story.quote}”</blockquote>
+                    <figcaption>{f.story.who}</figcaption>
+                  </figure>
+                  {f.story.link && <a href={f.story.link.href} class="story-link">{f.story.link.label} →</a>}
+                </aside>
+              )}
             </div>
             {f.image && <img src={f.image.src} alt={f.image.alt} loading="lazy" class="feature-img" />}
           </article>
@@ -118,6 +129,13 @@ const lastSingle = singles.length % 2 ? singles.at(-1)!.id : null;
   .feature ul { margin: 0; padding-left: 1.2em; color: var(--ink-soft); }
   .feature li + li { margin-top: 6px; }
   .feature li::marker { color: var(--magenta); }
+  .story { margin-top: 24px; padding: 20px 24px; border-left: 3px solid var(--magenta); background: var(--hero-bg); border-radius: var(--radius-sm); }
+  .story h4 { margin: 0 0 8px; font-size: 1.15rem; }
+  .story p { margin: 0 0 16px; color: var(--ink-soft); }
+  .story figure { margin: 0; }
+  .story blockquote { margin: 0 0 8px; font-family: var(--font-display); font-size: 1.15rem; line-height: 1.45; }
+  .story figcaption { font-size: .9rem; color: var(--ink-soft); }
+  .story-link { display: inline-block; margin-top: 12px; font-weight: 700; text-decoration: none; }
   .feature-img { justify-self: center; max-height: 460px; width: auto; max-width: 100%; border-radius: var(--radius-sm); box-shadow: var(--shadow); border: 1px solid var(--line); }
 
   .poc { list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 20px; }
