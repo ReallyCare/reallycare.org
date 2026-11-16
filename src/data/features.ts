@@ -8,7 +8,7 @@ export interface Feature {
   summary: string; // one line, for cards
   points: string[];
   image?: { src: string; alt: string };
-  story?: { headline: string; text: string; quote: string; who: string; link?: { href: string; label: string } };
+  story?: { headline: string; text: string; quote?: string; who: string; link?: { href: string; label: string } };
 }
 
 export const officeFeatures: Feature[] = [
@@ -122,6 +122,13 @@ export const officeFeatures: Feature[] = [
       'Secure by design: names and contact details stay in Plait unless you choose to send them',
       'Let the AI build reports, forms and documents for you',
     ],
+    // David approved use of his 4 Nov 2026 email (except the attached weekly rota document).
+    // Timing from his MCP audit trail: about 3.6h active over 3-4 Nov, covering both the capacity curve and the weekly summary
+    story: {
+      headline: 'Two working reports in under four hours',
+      text: 'Day to Day Care connected Claude to Plait and, in under four hours of use, had it map their carer capacity hour by hour and produce a weekly rota and revenue summary that used to take them “a good while” by hand. For the capacity map, Claude read 13 weeks of visits, carer availability and leave straight from Plait, then compared the visits starting in each hour of the week with the carers free to start them.',
+      who: 'David Armstrong, Managing Director, Day to Day Care · November 2026',
+    },
   },
 ];
 

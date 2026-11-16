@@ -54,10 +54,14 @@ const lastSingle = singles.length % 2 ? singles.at(-1)!.id : null;
                 <aside class="story">
                   <h4>{f.story.headline}</h4>
                   <p>{f.story.text}</p>
-                  <figure>
-                    <blockquote>“{f.story.quote}”</blockquote>
-                    <figcaption>{f.story.who}</figcaption>
-                  </figure>
+                  {f.story.quote ? (
+                    <figure>
+                      <blockquote>“{f.story.quote}”</blockquote>
+                      <figcaption>{f.story.who}</figcaption>
+                    </figure>
+                  ) : (
+                    <p class="story-who">{f.story.who}</p>
+                  )}
                   {f.story.link && <a href={f.story.link.href} class="story-link">{f.story.link.label} →</a>}
                 </aside>
               )}
@@ -134,7 +138,8 @@ const lastSingle = singles.length % 2 ? singles.at(-1)!.id : null;
   .story p { margin: 0 0 16px; color: var(--ink-soft); }
   .story figure { margin: 0; }
   .story blockquote { margin: 0 0 8px; font-family: var(--font-display); font-size: 1.15rem; line-height: 1.45; }
-  .story figcaption { font-size: .9rem; color: var(--ink-soft); }
+  .story figcaption, .story .story-who { font-size: .9rem; color: var(--ink-soft); }
+  .story .story-who { margin: 0; }
   .story-link { display: inline-block; margin-top: 12px; font-weight: 700; text-decoration: none; }
   .feature-img { justify-self: center; max-height: 460px; width: auto; max-width: 100%; border-radius: var(--radius-sm); box-shadow: var(--shadow); border: 1px solid var(--line); }
 
