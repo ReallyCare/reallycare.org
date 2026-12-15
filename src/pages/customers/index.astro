@@ -19,6 +19,8 @@ const stories = [
     quote: ['Plait was built for home care companies, and you can tell. It comes from many years of real experience in the sector, so it fits the way we actually work. When we have had an issue, Mark and the ReallyCare team have dealt with it very promptly. Their expertise and fast response give us confidence that problems get sorted quickly and our care keeps running smoothly.'],
     who: 'David Armstrong, Managing Director',
     year: '2026',
+    link: 'https://www.digitalcarehub.co.uk/case-study/from-digital-care-records-to-ai-the-importance-of-working-together/',
+    linkLabel: 'Read the Digital Care Hub case study',
   },
   {
     org: 'Guardian Live-In Care',
@@ -90,7 +92,7 @@ const isLong = (paras: string[]) => paras.join(' ').length > 400;
             <figcaption>{s.who} · {s.year}</figcaption>
           </figure>
           {s.rating && <p class="rating">{s.rating}</p>}
-          {s.link && <a href={s.link} class="more">Read the full story →</a>}
+          {s.link && <a href={s.link} class="more">{s.linkLabel ?? 'Read the full story'} →</a>}
         </article>
       ))}
     </div>
