@@ -128,6 +128,10 @@ export const officeFeatures: Feature[] = [
       headline: 'Two working reports in under four hours',
       text: 'Day to Day Care connected Claude to Plait and, in under four hours of use, had it map their carer capacity hour by hour and produce a weekly rota and revenue summary that used to take them “a good while” by hand. For the capacity map, Claude read 13 weeks of visits, carer availability and leave straight from Plait, then compared the visits starting in each hour of the week with the carers free to start them.',
       who: 'David Armstrong, Managing Director, Day to Day Care · November 2026',
+      link: {
+        href: 'https://www.digitalcarehub.co.uk/case-study/from-digital-care-records-to-ai-the-importance-of-working-together/',
+        label: 'Read the Digital Care Hub case study',
+      },
     },
   },
 ];
