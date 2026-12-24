@@ -57,9 +57,29 @@ Restart the server after every build, because it loads `dist/` at startup.
 | `DEMO_TO` | `support@reallycare.plaitapp.org` | Where demo requests are sent |
 | `DEMO_FROM` | `noreply@reallycare.plaitapp.org` | Sender, on an SES-verified domain |
 | `AWS_REGION` | `eu-west-2` | SES region |
-| `DEMO_DRY_RUN` | unset | If set, demo requests are logged instead of emailed |
+| `DEMO_DRY_RUN` | unset | If set, demo requests are logged instead of emailed, and nothing is sent to CloudWatch |
+| `LOG_GROUP` | `/reallycare-org/website` | CloudWatch Logs group |
 
 AWS credentials are found through the AWS SDK's standard chain (environment variables, `~/.aws/credentials` or an instance role). They need permission to call `ses:SendEmail` (or `ses:SendRawEmail`).
+
+They also need `logs:CreateLogStream` and `logs:PutLogEvents` on the log group.
+
+### Logs
+
+The web servers are replaced every couple of hours, so their local logs don't last. Server starts and the outcome of each demo request are also sent to CloudWatch Logs. Visitors' details are left out. The events are `server-started`, `demo-sent`, `demo-refused` and `demo-failed` (with the error).
+
+To see the last 30 days:
+
+```sh
+aws logs tail /reallycare-org/website --since 30d --region eu-west-2
+```
+
+The log group was set up once, keeping entries for 180 days, with:
+
+```sh
+aws logs create-log-group --log-group-name /reallycare-org/website --region eu-west-2
+aws logs put-retention-policy --log-group-name /reallycare-org/website --retention-in-days 180 --region eu-west-2
+```
 
 ### Testing the production build locally
 

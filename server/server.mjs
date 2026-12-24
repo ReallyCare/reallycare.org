@@ -10,20 +10,25 @@
 //   DEMO_FROM     sender address, must be on an SES-verified domain (default noreply@reallycare.plaitapp.org)
 //   AWS_REGION    SES region (default eu-west-2). AWS credentials come from the usual SDK chain.
 //   DEMO_DRY_RUN  if set, log demo requests instead of sending them (for local testing)
+//   LOG_GROUP     CloudWatch Logs group for events worth keeping (default /reallycare-org/website)
 
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import nodemailer from 'nodemailer';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
+import { CloudWatchLogsClient, CreateLogStreamCommand, PutLogEventsCommand } from '@aws-sdk/client-cloudwatch-logs';
 
 const PORT = Number(process.env.PORT ?? 3003);
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
 const DEMO_TO = process.env.DEMO_TO ?? 'support@reallycare.plaitapp.org';
 const DEMO_FROM = process.env.DEMO_FROM ?? 'noreply@reallycare.plaitapp.org';
+const AWS_REGION = process.env.AWS_REGION ?? 'eu-west-2';
+const LOG_GROUP = process.env.LOG_GROUP ?? '/reallycare-org/website';
 const DRY_RUN = Boolean(process.env.DEMO_DRY_RUN);
 
 const MIME = {
@@ -155,12 +160,49 @@ function redirect(res, location, status = 301) {
 }
 
 // ---------------------------------------------------------------------------
+// Logging. The servers are replaced every couple of hours, taking their local
+// logs with them, so anything worth keeping also goes to CloudWatch Logs. The
+// log group, and how long it keeps things, is set up by hand (see README).
+
+const cloudwatch = DRY_RUN ? null : new CloudWatchLogsClient({ region: AWS_REGION });
+const logStreamName = `${os.hostname()}-${new Date().toISOString().replace(/:/g, '.')}-${process.pid}`;
+
+let streamPromise;
+function ensureLogStream() {
+  streamPromise ??= cloudwatch
+    .send(new CreateLogStreamCommand({ logGroupName: LOG_GROUP, logStreamName }))
+    .catch((err) => {
+      if (err.name === 'ResourceAlreadyExistsException') return;
+      streamPromise = undefined; // try again next time
+      throw err;
+    });
+  return streamPromise;
+}
+
+// Never throws and need not be awaited, so logging can't break or delay the form.
+// Don't pass visitors' details: they would be kept for months.
+async function logRemote(level, event, details = {}) {
+  if (DRY_RUN) return;
+  const timestamp = Date.now();
+  try {
+    await ensureLogStream();
+    await cloudwatch.send(new PutLogEventsCommand({
+      logGroupName: LOG_GROUP,
+      logStreamName,
+      logEvents: [{ timestamp, message: JSON.stringify({ level, event, ...details }) }],
+    }));
+  } catch (err) {
+    console.error('[log] could not send to CloudWatch:', err.name, err.message);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Demo request form
 
 const mailer = DRY_RUN
   ? null
   : nodemailer.createTransport({
-      SES: { sesClient: new SESv2Client({ region: process.env.AWS_REGION ?? 'eu-west-2' }), SendEmailCommand },
+      SES: { sesClient: new SESv2Client({ region: AWS_REGION }), SendEmailCommand },
     });
 
 // Simple per-IP limit so the form can't be used to flood the support inbox
@@ -202,8 +244,16 @@ async function handleDemo(req, res) {
     const org = clean(form.get('org'), 200);
     const phone = clean(form.get('phone'), 40);
     const message = String(form.get('message') ?? '').trim().slice(0, 4000);
-    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return redirect(res, '/demo-problem/', 303);
-    if (rateLimited(ip)) return redirect(res, '/demo-problem/', 303);
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      console.warn('[demo] refused: missing name or invalid email');
+      logRemote('WARN', 'demo-refused', { reason: 'missing name or invalid email' });
+      return redirect(res, '/demo-problem/', 303);
+    }
+    if (rateLimited(ip)) {
+      console.warn(`[demo] refused: over the hourly limit for ${ip}`);
+      logRemote('WARN', 'demo-refused', { reason: 'over the hourly limit' });
+      return redirect(res, '/demo-problem/', 303);
+    }
 
     const text = [
       'Demo request from www.reallycare.org',
@@ -228,9 +278,11 @@ async function handleDemo(req, res) {
       });
     }
     console.log(`[demo] request from ${email} (${org || 'no organisation'})`);
+    logRemote('INFO', 'demo-sent');
     redirect(res, '/demo-requested/', 303);
   } catch (err) {
     console.error('[demo] failed:', err);
+    logRemote('ERROR', 'demo-failed', { error: err.name, code: err.code, message: err.message });
     redirect(res, '/demo-problem/', 303);
   }
 }
@@ -266,4 +318,5 @@ http
   })
   .listen(PORT, () => {
     console.log(`Serving ${files.size} files from ${DIST} on port ${PORT}${DRY_RUN ? ' (demo form in dry-run mode)' : ''}`);
+    logRemote('INFO', 'server-started');
   });
