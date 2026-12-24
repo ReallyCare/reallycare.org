@@ -232,6 +232,8 @@ function readBody(req, limit = 16 * 1024) {
 
 const clean = (v, max) => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, max);
 
+const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 async function handleDemo(req, res) {
   const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim();
   try {
@@ -266,6 +268,18 @@ async function handleDemo(req, res) {
       message || '(no message)',
     ].join('\n');
 
+    // Plait shows only the HTML part of an email. It also ignores Reply-To, so replies typed in the ticket
+    // don't reach the visitor: the link is for emailing them directly.
+    const html = [
+      '<p>Demo request from www.reallycare.org</p>',
+      `<p><b>Name:</b> ${escapeHtml(name)}<br>`
+        + `<b>Email:</b> <a href="mailto:${encodeURIComponent(email)}">${escapeHtml(email)}</a><br>`
+        + `<b>Organisation:</b> ${escapeHtml(org || '-')}<br>`
+        + `<b>Phone:</b> ${escapeHtml(phone || '-')}</p>`,
+      `<p>${escapeHtml(message || '(no message)').replace(/\r?\n/g, '<br>')}</p>`,
+      '<p><i>Please email them directly: replies to this ticket will not reach them.</i></p>',
+    ].join('\n');
+
     if (DRY_RUN) {
       console.log(`[demo] DRY RUN, would send to ${DEMO_TO}:\n${text}`);
     } else {
@@ -275,6 +289,7 @@ async function handleDemo(req, res) {
         replyTo: { name, address: email },
         subject: `Demo request: ${name}${org ? `, ${org}` : ''}`,
         text,
+        html,
       });
     }
     console.log(`[demo] request from ${email} (${org || 'no organisation'})`);
