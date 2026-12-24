@@ -232,6 +232,18 @@ function readBody(req, limit = 16 * 1024) {
 
 const clean = (v, max) => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, max);
 
+// Bots that post the form without running the page's script are refused. The script (in
+// src/pages/index.astro) sends "time.number", chosen so that the hash of that and the email address starts
+// with CHECK_BITS zero bits. There is no secret or stored state, so any of the web servers can verify it.
+const CHECK_BITS = 13;
+function checkPassed(check, email) {
+  const m = /^(\d{13})\.(\d{1,10})$/.exec(check ?? '');
+  if (!m) return false;
+  const age = Date.now() - Number(m[1]);
+  if (age > 60 * 60 * 1000 || age < -5 * 60 * 1000) return false; // the servers' clocks may differ a little
+  return crypto.createHash('sha256').update(`${check}.${email}`).digest().readUInt32BE(0) >>> (32 - CHECK_BITS) === 0;
+}
+
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 async function handleDemo(req, res) {
@@ -239,7 +251,10 @@ async function handleDemo(req, res) {
   try {
     const form = new URLSearchParams(await readBody(req));
     // Bots fill in the hidden field; pretend it worked so they don't retry
-    if (form.get('website')) return redirect(res, '/demo-requested/', 303);
+    if (form.get('website')) {
+      logRemote('WARN', 'demo-refused', { reason: 'bot trap field filled in' });
+      return redirect(res, '/demo-requested/', 303);
+    }
 
     const name = clean(form.get('name'), 100);
     const email = clean(form.get('email'), 200);
@@ -249,6 +264,12 @@ async function handleDemo(req, res) {
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       console.warn('[demo] refused: missing name or invalid email');
       logRemote('WARN', 'demo-refused', { reason: 'missing name or invalid email' });
+      return redirect(res, '/demo-problem/', 303);
+    }
+    if (!checkPassed(form.get('check'), email)) {
+      const reason = form.get('check') ? 'browser check wrong or out of date' : 'no browser check';
+      console.warn(`[demo] refused: ${reason}`);
+      logRemote('WARN', 'demo-refused', { reason });
       return redirect(res, '/demo-problem/', 303);
     }
     if (rateLimited(ip)) {
@@ -311,6 +332,10 @@ http
     const url = new URL(req.url ?? '/', 'http://localhost');
     const { pathname } = url;
 
+    if (pathname === '/api/demo/time') {
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+      return res.end(req.method === 'HEAD' ? undefined : String(Date.now()));
+    }
     if (pathname === '/api/demo') {
       if (req.method === 'POST') return void handleDemo(req, res);
       return redirect(res, '/#demo', 303);

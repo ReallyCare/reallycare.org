@@ -49,6 +49,10 @@ npm start          # serves dist/ on port 3003
 
 Restart the server after every build, because it loads `dist/` at startup.
 
+### Keeping bots off the demo form
+
+There is no visible captcha. Requests are refused unless the browser has run the page's script, which does a small calculation when the button is pressed (`checkPassed` in `server/server.mjs`). There is also a hidden field that only bots fill in, and a limit of 5 requests an hour from one IP address on each server. `demo-refused` events in the logs give the reason.
+
 ### Environment variables
 
 | Variable | Default | Purpose |

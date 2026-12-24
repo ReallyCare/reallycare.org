@@ -149,7 +149,7 @@ const badges = [
         <p class="lede">Start with a 45-minute walkthrough with someone who has run a care service. There are no sales scripts.</p>
         <p>Prefer email? Write to <a href="mailto:contact-now@reallycare.org">contact-now@reallycare.org</a></p>
       </div>
-      <form class="card form" method="post" action="/api/demo">
+      <form class="card form" method="post" action="/api/demo" id="demo-form">
         <label>Your name <input name="name" required maxlength="100" autocomplete="name" /></label>
         <label>Work email <input name="email" type="email" required maxlength="200" autocomplete="email" /></label>
         <label>Organisation <input name="org" maxlength="200" autocomplete="organization" /></label>
@@ -157,12 +157,60 @@ const badges = [
         <label>Anything we should know? <textarea name="message" rows="3" maxlength="4000"></textarea></label>
         <!-- Bot trap: hidden from people, so anything typed here is from a bot -->
         <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off" /></label>
+        <!-- Filled in by the script below, to show that a browser ran it -->
+        <input type="hidden" name="check" />
+        <noscript><p>This form needs JavaScript. You can email us instead at <a href="mailto:contact-now@reallycare.org">contact-now@reallycare.org</a>.</p></noscript>
         <button class="btn btn-primary" type="submit">Request a demo</button>
       </form>
     </div>
   </section>
 
 </Base>
+
+<script>
+  // An invisible alternative to a captcha: find a number that gives a hash starting with enough zero bits,
+  // which takes a browser a moment. checkPassed() in server/server.mjs verifies it, so keep them in step.
+  const BITS = 13;
+  const BATCH = 250;
+
+  async function solve(email: string): Promise<string> {
+    // The server's time, as the visitor's clock may be wrong
+    const time = (await (await fetch('/api/demo/time', { cache: 'no-store' })).text()).trim();
+    const encoder = new TextEncoder();
+    for (let start = 0; ; start += BATCH) {
+      const hashes = await Promise.all(Array.from({ length: BATCH }, (_, i) =>
+        crypto.subtle.digest('SHA-256', encoder.encode(`${time}.${start + i}.${email}`))));
+      const found = hashes.findIndex((h) => new DataView(h).getUint32(0) >>> (32 - BITS) === 0);
+      if (found >= 0) return `${time}.${start + found}`;
+    }
+  }
+
+  const form = document.querySelector<HTMLFormElement>('#demo-form')!;
+  const button = form.querySelector('button')!;
+  const check = form.querySelector<HTMLInputElement>('[name=check]')!;
+  const label = button.textContent;
+
+  // The browser has already validated the fields by the time this runs
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (button.disabled) return;
+    button.disabled = true;
+    button.textContent = 'Sending…';
+    try {
+      check.value = await solve(form.querySelector<HTMLInputElement>('[name=email]')!.value.trim());
+    } catch (err) {
+      console.error(err); // send it anyway: the server's error page gives our email address
+    }
+    form.submit();
+  });
+
+  // Coming back to the page with the Back button
+  window.addEventListener('pageshow', () => {
+    button.disabled = false;
+    button.textContent = label;
+    check.value = '';
+  });
+</script>
 
 <style>
   .hero { background: var(--hero-bg); padding-block: clamp(48px, 8vw, 96px) clamp(56px, 8vw, 104px); }
